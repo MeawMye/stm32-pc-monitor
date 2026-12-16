@@ -1,16 +1,18 @@
 # STM32 PC Monitor
 
-PC의 CPU, RAM 및 네트워크 사용량을 STM32 보드로 전송하여 LCD 그래프로 표시하는 시스템 모니터링 프로젝트입니다.
+A system monitoring project that collects CPU, RAM, and network usage
+from a PC and displays the information as real-time graphs on an
+STM32-based LCD.
 
-## 주요 기능
+## Features
 
-- CPU 및 RAM 사용률 모니터링
-- 네트워크 송수신량 측정
-- UART 기반 데이터 전송
-- LCD 실시간 그래프 출력
-- FreeRTOS 기반 데이터 처리
+- CPU and RAM usage monitoring
+- Network traffic monitoring
+- UART-based data transmission
+- Real-time graph visualization on LCD
+- FreeRTOS-based data processing
 
-## 시스템 구성
+## System Architecture
 
 ```mermaid
 flowchart LR
@@ -26,22 +28,24 @@ flowchart LR
     MCU --> LCD
 ```
 
-PC에서 수집한 시스템 정보를 다음 형식으로 STM32에 전달합니다.
+System information collected from the PC is transmitted to the STM32
+using the following packet format:
 
 ```text
 $CPU:35,RAM:62,NET:120#
 ```
 
-STM32는 수신한 데이터를 분석하고 최근 측정값을 저장하여 LCD에 그래프로 표시합니다.
+The STM32 parses received packets, stores recent measurements,
+and displays the data as graphs on the LCD.
 
-## 개발 환경
+## Development Environment
 
 ### Hardware
 
 - STM32F769I-DISCO
-- STM32F769NI
+- STM32F769NI (ARM Cortex-M7)
 - 800 × 480 LCD
-- UART 통신 환경
+- UART communication
 
 ### Firmware
 
@@ -56,50 +60,44 @@ STM32는 수신한 데이터를 분석하고 최근 측정값을 저장하여 LC
 - `psutil`
 - `pyserial`
 
-## 실행 방법
+## Getting Started
 
-1. PC와 STM32 보드를 UART로 연결합니다.
-2. STM32 펌웨어를 빌드하여 보드에 업로드합니다.
-3. 필요한 Python 패키지를 설치합니다.
+1. Connect the PC and STM32 board through UART.
+2. Build and flash the STM32 firmware.
+3. Install the required Python packages.
 
 ```bash
 pip install -r PCtoMCU/requirements.txt
 ```
 
-4. `PCtoMCU/send.py`에서 사용 환경에 맞는 시리얼 포트를 설정합니다.
-5. Python 프로그램을 실행합니다.
+4. Configure the serial port in `PCtoMCU/send.py`.
+5. Run the Python monitoring program.
 
 ```bash
 python PCtoMCU/send.py
 ```
 
-## 프로젝트 구조
+## Project Structure
 
 ```text
 stm32-pc-monitor
 ├── Application/
 │   ├── Inc/       # graph_history.h, packet_parser.h, ui.h
 │   └── Src/       # graph_history.c, packet_parser.c, ui.c
-├── Core/          # CubeMX 초기화, 인터럽트, FreeRTOS 연결
+├── Core/          # Initialization, interrupts, FreeRTOS integration
 ├── Drivers/
 │   ├── BSP/
-│   │   ├── STM32F769I-DISCO/
-│   │   │   ├── stm32f769i_discovery.c/.h
-│   │   │   ├── stm32f769i_discovery_lcd.c/.h
-│   │   │   ├── stm32f769i_discovery_sdram.c/.h
-│   │   │   └── stm32f769i_discovery_lcd_board_init.c/.h
-│   │   ├── Components/
-│   │   │   ├── nt35510/        # nt35510.c, nt35510.h
-│   │   │   └── otm8009a/       # otm8009a.c, otm8009a.h
-│   │   └── Utilities/         # fonts.h, font8.c, font12.c, font16.c, font20.c, font24.c
+│   │   ├── STM32F769I-DISCO/  # Board, LCD, and SDRAM drivers
+│   │   ├── Components/      # LCD controller drivers
+│   │   └── Utilities/       # Font resources
 │   ├── CMSIS/
 │   └── STM32F7xx_HAL_Driver/
-├── Middlewares/   # FreeRTOS 구성 요소
+├── Middlewares/   # FreeRTOS components
 ├── PCtoMCU/       # send.py, requirements.txt
-└── archive/       # 빌드 대상에서 제외한 이전 main 구현
+└── archive/       # Previous implementations excluded from the build
 ```
 
-## 데이터 처리 흐름
+## Data Processing Flow
 
 ```mermaid
 sequenceDiagram
@@ -108,19 +106,41 @@ sequenceDiagram
     participant STM as STM32
     participant LCD as LCD
 
-    PC->>PC: CPU / RAM / NET 측정
-    PC->>UART: 모니터링 패킷 전송
-    UART->>STM: 인터럽트 기반 수신
-    STM->>STM: 패킷 분석 및 기록
-    STM->>LCD: 그래프 갱신
+    PC->>PC: Collect CPU, RAM, and network usage
+    PC->>UART: Transmit monitoring packet
+    UART->>STM: Interrupt-based reception
+    STM->>STM: Parse and store data
+    STM->>LCD: Update graphs
 ```
 
-## 향후 확장 방향
+## System-Level Experiments
 
-- PC 환경에 따른 통신 설정 지원
-- 패킷 처리 및 데이터 검증 강화
-- 연결 상태와 통신 오류 표시
-- 시스템 정보 항목 확장
-- 태스크 간 데이터 전달 구조 개선
-- LCD 화면과 그래프 표현 방식 개선
-- 장시간 실행 환경을 고려한 안정성 보강
+Experiments conducted to better understand the underlying hardware
+and firmware behavior of this project.
+
+### EXP-002: D-Cache and SDRAM Read Performance
+
+**Date:** December 16, 2026
+
+Measured the impact of D-Cache on external SDRAM read performance
+using the DWT cycle counter.
+
+- CPU frequency: 200 MHz
+- Compiler optimization: `-O1`
+- Test address: `0xC0800000`
+- Access pattern: Repeated reads from the same memory address
+- Iterations: 1,000
+- Measurement trials: 3
+
+| D-Cache | Average Cycles | Execution Time |
+|---|---:|---:|
+| Disabled | 35,240.3 | 176.202 µs |
+| Enabled | 1,603.3 | 8.017 µs |
+
+**Result:** Approximately 22× speedup for the tested access pattern.
+
+**Source:** [Core/Src/main.c](Core/Src/main.c)
+
+> The benchmark runs before LCD initialization. Skip the benchmark
+> block when running the monitoring application without performance
+> testing.
