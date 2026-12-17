@@ -4,6 +4,8 @@
 /Debug/
 /Release/
 /build/
+/docs/
+/.github/
 
 # Object & binary files
 *.o
