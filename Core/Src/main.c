@@ -70,6 +70,7 @@ extern osThreadId CommTaskHandle;
 GraphHistory graphHistory;
 extern DSI_HandleTypeDef hdsi_discovery;
 
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -125,7 +126,7 @@ int main(void)
   BSP_SDRAM_Init();
 
   /* Uncomment to run EXP-002 after SDRAM initialization. */
-  EXP002_DCache_Test();
+  // EXP002_DCache_Test();
 
   BSP_LCD_BoardInit();
   HAL_Delay(50);

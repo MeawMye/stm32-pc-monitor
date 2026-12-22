@@ -15,6 +15,9 @@ DSI_LPCmdTypeDef LPCmd;
 DSI_PLLInitTypeDef dsiPllInit;
 static RCC_PeriphCLKInitTypeDef  PeriphClkInitStruct;
 
+volatile uint32_t test_cfblr = 0;
+
+
 
 #define VSYNC               1
 #define VBP                 1
@@ -43,10 +46,60 @@ void BSP_LCD_BoardInit(void)
   }
 
    BSP_LCD_LayerDefaultInit(0, LAYER0_ADDRESS);
-   BSP_LCD_SelectLayer(0);
+
+   test_cfblr = *(volatile uint32_t *)0x400168B0;
+
+
 
   /* Display example brief   */
-  LCD_BriefDisplay();
+  //LCD_BriefDisplay();
+
+  BSP_LCD_SelectLayer(0);
+  BSP_LCD_Clear(LCD_COLOR_BLACK);
+
+  HAL_Delay(100);
+
+  volatile uint32_t *fb = (volatile uint32_t *)0xC0000000;
+
+  // Red : (0, 0)
+  for (int y = 0; y < 50; y++)
+  {
+      for (int x = 0; x < 50; x++)
+      {
+          fb[y * 800 + x] = 0xFFFF0000;
+      }
+  }
+
+  // Green : (375, 215)
+  for (int y = 215; y < 215 + 50; y++)
+  {
+      for (int x = 375; x < 375 + 50; x++)
+      {
+          fb[y * 800 + x] = 0xFF00FF00;
+      }
+  }
+
+  // Blue : (650, 350)
+  for (int y = 430; y < 430 + 50; y++)
+  {
+      for (int x = 375; x < 375 + 50; x++)
+      {
+        fb[y * 800 + x] = 0xFF0000FF;
+      }
+  }
+
+  for (int y = 215; y < 215 + 50; y++)
+  {
+      for (int x = 750; x < 750 + 50; x++)
+      {
+        fb[y * 800 + x] = 0xFF0000FF;
+      }
+  }
+
+  SCB_CleanDCache();
+  __DSB();
+
+  HAL_Delay(100);
 
   HAL_DSI_ShortWrite(&(hdsi_discovery),
                      0,
@@ -54,7 +107,9 @@ void BSP_LCD_BoardInit(void)
                      OTM8009A_CMD_DISPON,
                      0x00);
 
+  HAL_Delay(100);
   //BSP_LCD_Clear(LCD_COLOR_WHITE);
+
   HAL_DSI_Refresh(&hdsi_discovery);
 }
 
