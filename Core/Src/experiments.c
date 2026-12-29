@@ -1,6 +1,8 @@
 #include "experiments.h"
 #include "main.h"
 
+extern DMA2D_HandleTypeDef hdma2d;
+
 /* Keep benchmark results available to the debugger after the function returns. */
 volatile uint32_t exp002_cycles_off;
 volatile uint32_t exp002_cycles_on;
@@ -103,4 +105,105 @@ void EXP002_DCache_Test(void)
     __DSB();
 
     /* Cache Benchmark Test - END */
+}
+
+
+
+/* Keep EXP-004 results available to the debugger after the function returns. */
+volatile uint32_t exp004_cpu_read;
+volatile uint32_t exp004_dma_before_clean;
+volatile uint32_t exp004_dma_after_clean;
+
+/**
+ * EXP-004: Write-Back Cache Observation with DMA2D
+ *
+ * Date: 2026-12-28
+ *
+ * Objective:
+ *   Observe the difference between the CPU D-Cache and SDRAM
+ *   using DMA2D as an independent bus master.
+ *
+ * Test Method:
+ *   - Source:      0xC0800000
+ *   - Destination: 0xC0800020
+ *   - Use separate 32-byte cache lines.
+ *   - Update the source value from 100 to 200.
+ *   - Run DMA2D before and after cleaning the source cache line.
+ *   - Invalidate the destination cache line before each CPU read.
+ *
+ * Results:
+ *   - CPU / D-Cache:          200
+ *   - DMA2D before Clean:     100
+ *   - DMA2D after Clean:      200
+ *
+ * Follow-up Verification:
+ *   - Repeated the sequence without an intermediate breakpoint.
+ *   - Stored both DMA2D results in separate variables.
+ *   - The results remained 100 and 200.
+ *
+ * Notes:
+ *   - Run after SDRAM and DMA2D initialization.
+ *   - Volatile variables keep the results available to the debugger.
+ */
+
+void EXP004_DCache_DMA2D_Test(void)
+{
+    volatile uint32_t *srcPtr =
+        (volatile uint32_t *)0xC0800000;
+
+    volatile uint32_t *dstPtr =
+        (volatile uint32_t *)0xC0800020;
+
+    // 1. Initialize source and prepare destination
+    *srcPtr = 100;
+
+    SCB_CleanDCache_by_Addr((uint32_t *)srcPtr, 32);
+    SCB_CleanInvalidateDCache_by_Addr((uint32_t *)dstPtr, 32);
+
+    // 2. Create a dirty source cache line
+    exp004_cpu_read = *srcPtr;
+
+    *srcPtr = 200;
+    __DSB();
+
+    exp004_cpu_read = *srcPtr;
+
+    // 3. DMA2D transfer before cleaning source cache
+    if (HAL_DMA2D_Start(&hdma2d,
+                        (uint32_t)srcPtr,
+                        (uint32_t)dstPtr,
+                        1, 1) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    if (HAL_DMA2D_PollForTransfer(&hdma2d, 100) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    SCB_InvalidateDCache_by_Addr((uint32_t *)dstPtr, 32);
+    exp004_dma_before_clean = *dstPtr;
+
+    // 4. Clean source cache line
+    SCB_CleanDCache_by_Addr((uint32_t *)srcPtr, 32);
+
+    // 5. DMA2D transfer after cleaning source cache
+    if (HAL_DMA2D_Start(&hdma2d,
+                        (uint32_t)srcPtr,
+                        (uint32_t)dstPtr,
+                        1, 1) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    if (HAL_DMA2D_PollForTransfer(&hdma2d, 100) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    SCB_InvalidateDCache_by_Addr((uint32_t *)dstPtr, 32);
+    exp004_dma_after_clean = *dstPtr;
+
+    // End of experiment
 }
