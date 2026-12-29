@@ -12,8 +12,6 @@ A system monitoring project that collects CPU, RAM, and network usage from a PC 
 
 ## System Architecture
 
-[File display](https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com\&color_mode=dark#e75ac8e7-e8b5-4ca4-8adc-355dea11d8bb)
-
 System information collected from the PC is transmitted to the STM32 using the following packet format:
 
 ```text
@@ -82,8 +80,6 @@ stm32-pc-monitor
 ```
 
 ## Data Processing Flow
-
-[File display](https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com\&color_mode=dark#901f4da0-91bd-4c55-b85f-439aaef488a9)
 
 ## System-Level Experiments
 
